@@ -1,23 +1,68 @@
-import logo from './logo.svg';
-import './App.css';
+
+import { useState, useEffect } from "react";
+
+import {
+  onAuthStateChanged,
+  signOut,
+} from "firebase/auth";
+
+import { auth } from "./Firebase/firebase";
+import Login from "./pages/Login";
+
+import "./App.css";
 
 function App() {
+  const [user, setUser] = useState(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (currentUser) => {
+        setUser(currentUser);
+        setCheckingAuth(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Logout Error:", error);
+    }
+  };
+
+  if (checkingAuth) {
+    return <h2 className="loading">Loading...</h2>;
+  }
+
+  if (!user) {
+    return <Login />;
+  }
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
+    <div className="dashboard">
+
+      <h1>Welcome, {user.displayName}</h1>
+
+      <img
+        src={user.photoURL}
+        alt="Profile"
+        className="profile-image"
+      />
+
+      <p>Email: {user.email}</p>
+
+      <button
+        className="logout-btn"
+        onClick={handleLogout}
+      >
+        Logout
+      </button>
+
     </div>
   );
 }
